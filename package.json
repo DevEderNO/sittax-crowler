@@ -1,0 +1,18 @@
+{
+  "name": "electron-playwright-sefa",
+  "version": "1.0.0",
+  "description": "Automação Electron com Playwright para SEFA PR",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "automate": "node automate.js",
+    "postinstall": "npx playwright install"
+  },
+  "dependencies": {
+    "electron": "^28.0.0",
+    "express": "^5.2.1"
+  },
+  "devDependencies": {
+    "playwright": "^1.57.0"
+  }
+}

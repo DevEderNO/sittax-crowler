@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <meta charset="UTF-8">
+    <title>Automação SEFA PR</title>
+    <style>
+        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
+        .status-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
+        .status-ok { color: green; font-weight: bold; }
+        .controls { margin-top: 20px; }
+        button { padding: 10px 20px; cursor: pointer; background: #0056b3; color: white; border: none; border-radius: 4px; }
+        button:hover { background: #004494; }
+        iframe { width: 100%; height: 500px; border: 1px solid #ccc; margin-top: 20px; }
+    </style>
+</head>
+<body>
+    <div class="status-card">
+        <h1>Painel de Automação</h1>
+        <p>Status do Playwright: <span id="status" class="status-ok">Aguardando comando...</span></p>
+    </div>
+
+    <div class="controls">
+        <button id="btn-iniciar">Iniciar Processamento</button>
+    </div>
+
+    <iframe src="https://emitirgrpr.sefa.pr.gov.br" id="frame-sefa"></iframe>
+
+    <script>
+        // Você pode adicionar scripts aqui para interagir com o processo Renderer
+        document.getElementById('btn-iniciar').addEventListener('click', () => {
+            alert('A automação via Playwright está rodando em segundo plano!');
+        });
+    </script>
+</body>
+</html>
