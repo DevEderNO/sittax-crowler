@@ -1,4 +1,4 @@
-const { _electron: electron } = require("playwright");
+const { _electron: electron } = require("playwright-core");
 
 /**
  * Seleciona uma opção em um Vue-Multiselect baseado no ID do input.

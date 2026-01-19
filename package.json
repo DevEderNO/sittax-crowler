@@ -1,18 +1,32 @@
 {
-  "name": "electron-playwright-sefa",
+  "name": "sittax-crowler",
   "version": "1.0.0",
   "description": "Automação Electron com Playwright para SEFA PR",
   "main": "main.js",
   "scripts": {
     "start": "electron .",
-    "automate": "node automate.js",
-    "postinstall": "npx playwright install"
+    "build": "electron-builder",
+    "automate": "node automate.js"
   },
   "dependencies": {
-    "electron": "^28.0.0",
-    "express": "^5.2.1"
+    "express": "^5.2.1",
+    "playwright-core": "^1.57.0"
   },
   "devDependencies": {
-    "playwright": "^1.57.0"
+    "electron": "^28.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.sittax.crowler",
+    "productName": "Sittax Crowler",
+    "files": [
+      "**/*",
+      "!.git",
+      "!.gitignore"
+    ],
+    "linux": {
+      "target": "AppImage",
+      "category": "Utility"
+    }
   }
 }
