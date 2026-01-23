@@ -38,4 +38,12 @@ async function selecionarNoMultiselect(scope, inputId, textoOpcao) {
   }
 }
 
-module.exports = { selecionarNoMultiselect };
+class MultipleErrors extends Error {
+  constructor(message) {
+    super(message);
+    this.name = "MultipleErrors";
+    this.errors = message.split(",");
+  }
+}
+
+module.exports = { selecionarNoMultiselect, MultipleErrors };

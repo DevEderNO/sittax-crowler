@@ -1,35 +1,157 @@
 <!DOCTYPE html>
-<html>
+<html lang="pt-BR">
 <head>
     <meta charset="UTF-8">
-    <title>Automação SEFA PR</title>
-    <style>
-        body { font-family: sans-serif; padding: 20px; background: #f4f4f4; }
-        .status-card { background: white; padding: 15px; border-radius: 8px; box-shadow: 0 2px 5px rgba(0,0,0,0.1); }
-        .status-ok { color: green; font-weight: bold; }
-        .controls { margin-top: 20px; }
-        button { padding: 10px 20px; cursor: pointer; background: #0056b3; color: white; border: none; border-radius: 4px; }
-        button:hover { background: #004494; }
-        iframe { width: 100%; height: 500px; border: 1px solid #ccc; margin-top: 20px; }
-    </style>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sittax Crawler - Painel de Automação</title>
+    <link rel="stylesheet" href="index.css">
 </head>
 <body>
-    <div class="status-card">
-        <h1>Painel de Automação</h1>
-        <p>Status do Playwright: <span id="status" class="status-ok">Aguardando comando...</span></p>
-    </div>
+    <div class="container">
+        <header>
+            <h1>Painel de Automação</h1>
+        </header>
 
-    <div class="controls">
-        <button id="btn-iniciar">Iniciar Processamento</button>
-    </div>
+        <div class="card">
+            <div class="form-group">
+                <label for="automation-select">Selecione a Automação</label>
+                <select id="automation-select">
+                    <option value="difal-pr">DIFAL PR - Emitir Guia</option>
+                </select>
+            </div>
 
-    <iframe src="https://emitirgrpr.sefa.pr.gov.br" id="frame-sefa"></iframe>
+            <form id="automation-form">
+                <div id="fields-difal-pr">
+                    <div class="form-row">
+                        <div class="input-group">
+                            <label for="cadIcms">CAD/ICMS</label>
+                            <input type="text" id="cadIcms" name="cadIcms" placeholder="Ex: 90123456-78" value="9105400923" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="periodo">Período (MM/YYYY)</label>
+                            <input type="text" id="periodo" name="periodo" placeholder="Ex: 01/2026" value="07/2025" required>
+                        </div>
+                    </div>
+                    
+                    <div class="form-row" style="margin-top: 15px;">
+                        <div class="input-group">
+                            <label for="valor">Valor (R$)</label>
+                            <input type="number" id="valor" name="valor" step="0.01" placeholder="0.00" value="611.10" required>
+                        </div>
+                        <div class="input-group">
+                            <label for="dataPagamento">Data Pagamento</label>
+                            <input type="text" id="dataPagamento" name="dataPagamento" placeholder="DD/MM/YYYY" value="22/01/2026" required>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 2rem;">
+                    <button type="submit" id="btn-start">Iniciar Execução</button>
+                </div>
+            </form>
+
+            <div id="status-area" class="status-card hidden">
+                <div id="loading-msg" class="hidden">
+                    <p>⏳ Processando automação, por favor aguarde...</p>
+                    <small>Uma nova janela será aberta para realizar a tarefa.</small>
+                </div>
+                
+                <div id="result-content" class="hidden">
+                    <h3>✅ Resultado:</h3>
+                    
+                    <div class="result-item">
+                        <div class="result-label">Copia e Cola PIX:</div>
+                        <div class="result-value" id="res-pix"></div>
+                        <button type="button" onclick="copiarTexto('res-pix')" style="margin-top:5px; padding:5px; font-size:0.8em; width:auto;">Copiar</button>
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">Linha Digitável:</div>
+                        <div class="result-value" id="res-linha"></div>
+                        <button type="button" onclick="copiarTexto('res-linha')" style="margin-top:5px; padding:5px; font-size:0.8em; width:auto;">Copiar</button>
+                    </div>
+
+                    <div class="result-item">
+                        <div class="result-label">PDF da Guia:</div>
+                        <div class="result-value"><a href="#" id="res-pdf" target="_blank">Abrir PDF</a></div>
+                    </div>
+                </div>
+                
+                <div id="error-msg" class="hidden" style="color: red; font-weight: bold;"></div>
+            </div>
+        </div>
+    </div>
 
     <script>
-        // Você pode adicionar scripts aqui para interagir com o processo Renderer
-        document.getElementById('btn-iniciar').addEventListener('click', () => {
-            alert('A automação via Playwright está rodando em segundo plano!');
+        document.getElementById('automation-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const btn = document.getElementById('btn-start');
+            const statusArea = document.getElementById('status-area');
+            const loadingMsg = document.getElementById('loading-msg');
+            const resultContent = document.getElementById('result-content');
+            const errorMsg = document.getElementById('error-msg');
+            
+            // Reset state
+            statusArea.classList.remove('hidden');
+            loadingMsg.classList.remove('hidden');
+            resultContent.classList.add('hidden');
+            errorMsg.classList.add('hidden');
+            btn.disabled = true;
+            btn.innerText = 'Processando...';
+
+            // Gather data
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+            
+            try {
+                const response = await fetch('http://localhost:3000/difal-pr', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(result.error || 'Erro desconhecido no servidor');
+                }
+
+                // Success
+                document.getElementById('res-pix').textContent = result.pixCopiaCola || 'Não encontrado';
+                document.getElementById('res-linha').textContent = result.linhaDigitavel || 'Não encontrado';
+                
+                const linkPdf = document.getElementById('res-pdf');
+                if (result.urlPdf) {
+                    linkPdf.href = result.urlPdf;
+                    linkPdf.textContent = 'Abrir PDF';
+                } else {
+                    linkPdf.textContent = 'URL não disponível';
+                    linkPdf.removeAttribute('href');
+                }
+
+                loadingMsg.classList.add('hidden');
+                resultContent.classList.remove('hidden');
+
+            } catch (err) {
+                console.error(err);
+                loadingMsg.classList.add('hidden');
+                errorMsg.textContent = 'Erro: ' + err.message;
+                errorMsg.classList.remove('hidden');
+            } finally {
+                btn.disabled = false;
+                btn.innerText = 'Iniciar Execução';
+            }
         });
+
+        function copiarTexto(elementId) {
+            const text = document.getElementById(elementId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                alert('Copiado para a área de transferência!');
+            }).catch(err => {
+                console.error('Erro ao copiar', err);
+            });
+        }
     </script>
 </body>
 </html>

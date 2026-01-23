@@ -1,4 +1,5 @@
 const express = require("express");
+const path = require("path");
 const router = express.Router();
 const {
   getContext,
@@ -6,7 +7,7 @@ const {
   waitForPage,
   getPageUrl,
 } = require("../services/browser");
-const { selecionarNoMultiselect } = require("../difal-pr-utils");
+const { selecionarNoMultiselect, MultipleErrors } = require("../difal-pr-utils");
 
 /**
  * POST /difal-pr
@@ -83,12 +84,20 @@ router.post("/", async (req, res) => {
     await selecionarNoMultiselect(window, "id_0_6", dataPagamento);
 
     await window.getByRole("button", { name: "Avançar", exact: false }).click();
+      
+    await window.waitForTimeout(3500);
+
+    const errors = await window.locator("#messages>div[role='alert']").all();
+
+    if (errors.length > 0) {
+      const errorMessages = await Promise.all(errors.map(async (e) => await e.textContent()));
+      console.log("Erro encontrado:", errorMessages);
+      throw new Error(errorMessages.join(", "));
+    }
 
     await window
       .getByRole("button", { name: "Emitir Guia", exact: false })
       .click();
-
-    await window.waitForTimeout(3500);
 
     const frameSefa = window.frameLocator('iframe[src*="emissao-grpr/html/"]');
 
@@ -121,20 +130,27 @@ router.post("/", async (req, res) => {
     const urlPdf = await getPageUrl(context, "/pdf");
 
     res.json({
+      sucesso: true,
+      dados: req.body,
       pixCopiaCola,
       linhaDigitavel,
-      dados: req.body,
       urlPdf,
     });
   } catch (error) {
     console.error("Erro na automação:", error);
     res.status(500).json({
-      error: error.message,
+      sucesso: false,
+      dados: req.body,
+      errors: error instanceof MultipleErrors ? error.errors : [error.message],
     });
   } finally {
     // Fechar outras abas deixando apenas a página principal aberta
     const mainPage = context.pages()[0];
     await closeExtraPages(mainPage);
+    
+    // Volta para o painel de automação (index.html)
+    const indexPath = path.join(__dirname, "..", "index.html");
+    await mainPage.goto(`file://${indexPath}`);
   }
 });
 

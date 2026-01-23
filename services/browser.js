@@ -9,7 +9,9 @@ let browser = null;
  */
 async function connectToBrowser(cdpUrl = "http://localhost:9222") {
   try {
-    browser = await chromium.connectOverCDP(cdpUrl);
+    browser = await chromium.connectOverCDP(cdpUrl, {
+      headless: true,
+    });
     console.log("✅ Playwright conectado ao browser Electron");
     return browser;
   } catch (error) {
