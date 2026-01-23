@@ -1,17 +1,22 @@
+/**
+ * @fileoverview Servidor Express para API REST
+ */
+
 const express = require("express");
 const cors = require("cors");
-// Rotas
-const difalPrRouter = require("./routes/difal-pr");
+const difalPrRouter = require("../automations/difal-pr/route");
 
 const app = express();
 
 // Middlewares
-app.use(express.json()); 
-app.use(cors({
-  origin: "*",
-  methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "X-Requested-With"],
-}));
+app.use(express.json());
+app.use(
+  cors({
+    origin: "*",
+    methods: ["GET", "POST", "PUT", "DELETE", "PATCH", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "X-Requested-With"],
+  }),
+);
 
 // Registrar rotas
 app.use("/difal-pr", difalPrRouter);
@@ -24,7 +29,7 @@ app.get("/health", (req, res) => {
 /**
  * Inicia o servidor Express
  * @param {number} port - Porta para o servidor
- * @returns {Promise<http.Server>}
+ * @returns {Promise<import('http').Server>}
  */
 function startServer(port = 3000) {
   return new Promise((resolve) => {

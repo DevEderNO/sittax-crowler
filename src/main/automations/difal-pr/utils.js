@@ -1,8 +1,10 @@
-const { _electron: electron } = require("playwright-core");
+/**
+ * @fileoverview Utilitários específicos para automação DIFAL PR
+ */
 
 /**
  * Seleciona uma opção em um Vue-Multiselect baseado no ID do input.
- * @param {object} scope - Pode ser a 'window' ou um 'frameLocator'
+ * @param {import('playwright-core').Page | import('playwright-core').FrameLocator} scope - Pode ser a 'page' ou um 'frameLocator'
  * @param {string} inputId - O ID do input (ex: 'codCategoria')
  * @param {string} textoOpcao - O texto que você deseja clicar (ex: 'ICMS')
  */
@@ -12,10 +14,10 @@ async function selecionarNoMultiselect(scope, inputId, textoOpcao) {
   // 1. Localiza o contêiner
   const container = scope.locator(`.multiselect:has(input#${inputId})`);
 
-  // 2. Aguarda o campo estar "atachado" e visível (evita erro de carregar no DOM mas estar escondido)
+  // 2. Aguarda o campo estar "atachado" e visível
   await container.waitFor({ state: "visible", timeout: 10000 });
 
-  // 3. Verifica se o componente não está com a classe de "disabled" ou "loading"
+  // 3. Clica para abrir o dropdown
   await container.locator(".multiselect__tags").click();
 
   // 4. Localiza a opção
@@ -38,7 +40,13 @@ async function selecionarNoMultiselect(scope, inputId, textoOpcao) {
   }
 }
 
+/**
+ * Erro customizado para múltiplos erros de validação
+ */
 class MultipleErrors extends Error {
+  /**
+   * @param {string} message - Mensagem de erro separada por vírgulas
+   */
   constructor(message) {
     super(message);
     this.name = "MultipleErrors";

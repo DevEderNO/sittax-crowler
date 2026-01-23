@@ -2,11 +2,13 @@
   "name": "sittax-crowler",
   "version": "1.0.0",
   "description": "Automação Electron com Playwright para SEFA PR",
-  "main": "main.js",
+  "main": "src/main/main.js",
   "scripts": {
     "start": "electron .",
-    "build": "electron-builder",
-    "automate": "node automate.js"
+    "build": "electron-builder --linux",
+    "build:dir": "electron-builder --linux --dir",
+    "build:win": "electron-builder --win",
+    "build:all": "electron-builder --linux --win"
   },
   "dependencies": {
     "cors": "^2.8.5",
@@ -20,14 +22,42 @@
   "build": {
     "appId": "com.sittax.crowler",
     "productName": "Sittax Crowler",
+    "directories": {
+      "output": "dist",
+      "buildResources": "assets"
+    },
     "files": [
-      "**/*",
-      "!.git",
-      "!.gitignore"
+      "src/**/*",
+      "assets/**/*",
+      "package.json"
     ],
     "linux": {
-      "target": "AppImage",
-      "category": "Utility"
-    }
+      "target": [
+        {
+          "target": "AppImage",
+          "arch": ["x64"]
+        }
+      ],
+      "category": "Utility",
+      "icon": "assets/icon.png"
+    },
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": ["x64"]
+        }
+      ],
+      "icon": "assets/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "installerIcon": "assets/icon.ico",
+      "uninstallerIcon": "assets/icon.ico",
+      "installerHeaderIcon": "assets/icon.ico"
+    },
+    "asar": true,
+    "compression": "normal"
   }
 }

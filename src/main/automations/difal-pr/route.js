@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Rota de API para automação DIFAL PR
+ */
+
 const express = require("express");
 const path = require("path");
 const router = express.Router();
@@ -6,8 +10,9 @@ const {
   closeExtraPages,
   waitForPage,
   getPageUrl,
-} = require("../services/browser");
-const { selecionarNoMultiselect, MultipleErrors } = require("../difal-pr-utils");
+} = require("../../services/browser");
+const { selecionarNoMultiselect, MultipleErrors } = require("./utils");
+const config = require("../../config");
 
 /**
  * POST /difal-pr
@@ -84,13 +89,15 @@ router.post("/", async (req, res) => {
     await selecionarNoMultiselect(window, "id_0_6", dataPagamento);
 
     await window.getByRole("button", { name: "Avançar", exact: false }).click();
-      
+
     await window.waitForTimeout(3500);
 
     const errors = await window.locator("#messages>div[role='alert']").all();
 
     if (errors.length > 0) {
-      const errorMessages = await Promise.all(errors.map(async (e) => await e.textContent()));
+      const errorMessages = await Promise.all(
+        errors.map(async (e) => await e.textContent()),
+      );
       console.log("Erro encontrado:", errorMessages);
       throw new Error(errorMessages.join(", "));
     }
@@ -147,10 +154,9 @@ router.post("/", async (req, res) => {
     // Fechar outras abas deixando apenas a página principal aberta
     const mainPage = context.pages()[0];
     await closeExtraPages(mainPage);
-    
+
     // Volta para o painel de automação (index.html)
-    const indexPath = path.join(__dirname, "..", "index.html");
-    await mainPage.goto(`file://${indexPath}`);
+    await mainPage.goto(`file://${config.paths.rendererIndex}`);
   }
 });
 

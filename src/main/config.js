@@ -1,0 +1,52 @@
+/**
+ * @fileoverview Configurações centralizadas do Sittax Crowler
+ */
+
+const path = require("path");
+const { app } = require("electron");
+
+/**
+ * Configurações da aplicação
+ */
+const config = {
+  /** Nome da aplicação */
+  appName: "Sittax Crowler",
+
+  /** Protocolo para deep links */
+  protocol: "sittaxcrowler",
+
+  /** Porta do servidor Express */
+  serverPort: 3000,
+
+  /** Porta para debug remoto (CDP) */
+  cdpPort: 9222,
+
+  /** URL do endpoint CDP */
+  get cdpUrl() {
+    return `http://localhost:${this.cdpPort}`;
+  },
+
+  /** Dimensões da janela principal */
+  window: {
+    width: 1200,
+    height: 800,
+  },
+
+  /** Caminhos importantes */
+  paths: {
+    /** Caminho do ícone da aplicação */
+    get icon() {
+      return path.join(__dirname, "..", "..", "assets", "sittax.png");
+    },
+    /** Caminho do preload */
+    get preload() {
+      return path.join(__dirname, "preload.js");
+    },
+    /** Caminho do index.html do renderer */
+    get rendererIndex() {
+      return path.join(__dirname, "..", "renderer", "index.html");
+    },
+  },
+};
+
+module.exports = config;

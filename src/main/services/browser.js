@@ -1,3 +1,7 @@
+/**
+ * @fileoverview Conexão com o browser via CDP (Chrome DevTools Protocol)
+ */
+
 const { chromium } = require("playwright-core");
 
 let browser = null;
@@ -5,7 +9,7 @@ let browser = null;
 /**
  * Conecta ao browser Electron via CDP (Chrome DevTools Protocol)
  * @param {string} cdpUrl - URL do endpoint CDP (ex: http://localhost:9222)
- * @returns {Promise<Browser>} Instância do browser Playwright
+ * @returns {Promise<import('playwright-core').Browser>} Instância do browser Playwright
  */
 async function connectToBrowser(cdpUrl = "http://localhost:9222") {
   try {
@@ -22,7 +26,7 @@ async function connectToBrowser(cdpUrl = "http://localhost:9222") {
 
 /**
  * Retorna a instância atual do browser
- * @returns {Browser|null}
+ * @returns {import('playwright-core').Browser|null}
  */
 function getBrowser() {
   return browser;
@@ -30,7 +34,7 @@ function getBrowser() {
 
 /**
  * Retorna o contexto principal do browser
- * @returns {BrowserContext|null}
+ * @returns {import('playwright-core').BrowserContext|null}
  */
 function getContext() {
   if (!browser) return null;
@@ -39,7 +43,7 @@ function getContext() {
 
 /**
  * Retorna a página principal do contexto
- * @returns {Page|null}
+ * @returns {import('playwright-core').Page|null}
  */
 function getMainPage() {
   const context = getContext();
@@ -49,7 +53,7 @@ function getMainPage() {
 
 /**
  * Fecha todas as páginas extras, mantendo apenas a principal
- * @param {Page} mainPage - Página que deve permanecer aberta
+ * @param {import('playwright-core').Page} mainPage - Página que deve permanecer aberta
  */
 async function closeExtraPages(mainPage) {
   const context = getContext();
@@ -65,10 +69,10 @@ async function closeExtraPages(mainPage) {
 
 /**
  * Aguarda até que uma página com URL contendo o padrão especificado apareça
- * @param {BrowserContext} context - Contexto do browser
+ * @param {import('playwright-core').BrowserContext} context - Contexto do browser
  * @param {string} urlPattern - Padrão a ser encontrado na URL
  * @param {number} timeout - Timeout em ms (padrão: 30000)
- * @returns {Promise<Page>} A página encontrada
+ * @returns {Promise<import('playwright-core').Page>} A página encontrada
  */
 async function waitForPage(context, urlPattern, timeout = 30000) {
   const startTime = Date.now();
@@ -86,7 +90,7 @@ async function waitForPage(context, urlPattern, timeout = 30000) {
 
 /**
  * Retorna a URL da página encontrada
- * @param {BrowserContext} context - Contexto do browser
+ * @param {import('playwright-core').BrowserContext} context - Contexto do browser
  * @param {string} urlPattern - Padrão a ser encontrado na URL
  * @returns {Promise<string>} URL da página encontrada
  */
