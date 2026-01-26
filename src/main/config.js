@@ -36,6 +36,9 @@ const config = {
   paths: {
     /** Caminho do ícone da aplicação */
     get icon() {
+      if (process.platform === "win32") {
+        return path.join(__dirname, "..", "..", "assets", "sittax.ico");
+      }
       return path.join(__dirname, "..", "..", "assets", "sittax.png");
     },
     /** Caminho do preload */
