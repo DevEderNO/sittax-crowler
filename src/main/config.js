@@ -38,14 +38,14 @@ const config = {
     get icon() {
       if (process.platform === "win32") {
         if (app.isPackaged) {
-          return path.join(app.getAppPath(), "assets", "sittax.ico");
+          return path.join(app.getAppPath(), "assets", "icon.ico");
         }
-        return path.join(__dirname, "..", "..", "assets", "sittax.ico");
+        return path.join(__dirname, "..", "..", "assets", "icon.ico");
       } else {
         if (app.isPackaged) {
-          return path.join(app.getAppPath(), "assets", "sittax.png");
+          return path.join(app.getAppPath(), "assets", "icon.png");
         }
-        return path.join(__dirname, "..", "..", "assets", "sittax.png");
+        return path.join(__dirname, "..", "..", "assets", "icon.png");
       }
     },
     /** Caminho do preload */
