@@ -79,10 +79,21 @@
           </div>
         </form>
 
+        <!-- Área de Progresso em Tempo Real -->
+        <div id="progress-area" class="progress-card hidden">
+          <h3>📊 Progresso</h3>
+          <div id="progress-bar-container">
+            <div id="progress-bar"></div>
+          </div>
+          <div id="progress-step"></div>
+          <div id="progress-logs"></div>
+        </div>
+
+        <!-- Resultado/Erro -->
         <div id="status-area" class="status-card hidden">
           <div id="loading-msg" class="hidden">
             <p>⏳ Processando automação, por favor aguarde...</p>
-            <small>Uma nova janela será aberta para realizar a tarefa.</small>
+            <small>A automação está rodando em uma janela separada.</small>
           </div>
 
           <div id="result-content" class="hidden">
@@ -94,12 +105,7 @@
               <button
                 type="button"
                 onclick="copiarTexto('res-pix')"
-                style="
-                  margin-top: 5px;
-                  padding: 5px;
-                  font-size: 0.8em;
-                  width: auto;
-                "
+                class="btn-copy"
               >
                 Copiar
               </button>
@@ -111,12 +117,7 @@
               <button
                 type="button"
                 onclick="copiarTexto('res-linha')"
-                style="
-                  margin-top: 5px;
-                  padding: 5px;
-                  font-size: 0.8em;
-                  width: auto;
-                "
+                class="btn-copy"
               >
                 Copiar
               </button>
@@ -137,84 +138,282 @@
           ></div>
         </div>
       </div>
+
+      <!-- Última Execução -->
+      <div class="card" id="last-execution-card">
+        <h3>📋 Última Execução</h3>
+        <div id="last-execution-content">
+          <p class="muted">Nenhuma execução registrada.</p>
+        </div>
+      </div>
     </div>
 
     <script>
-      document
-        .getElementById("automation-form")
-        .addEventListener("submit", async (e) => {
-          e.preventDefault();
+      // ================================
+      // Estado
+      // ================================
+      let isProcessing = false;
+      const STORAGE_KEY = "sittax_last_execution";
 
-          const btn = document.getElementById("btn-start");
-          const statusArea = document.getElementById("status-area");
-          const loadingMsg = document.getElementById("loading-msg");
-          const resultContent = document.getElementById("result-content");
-          const errorMsg = document.getElementById("error-msg");
+      // ================================
+      // Elementos do DOM
+      // ================================
+      const form = document.getElementById("automation-form");
+      const btn = document.getElementById("btn-start");
+      const progressArea = document.getElementById("progress-area");
+      const progressBar = document.getElementById("progress-bar");
+      const progressStep = document.getElementById("progress-step");
+      const progressLogs = document.getElementById("progress-logs");
+      const statusArea = document.getElementById("status-area");
+      const loadingMsg = document.getElementById("loading-msg");
+      const resultContent = document.getElementById("result-content");
+      const errorMsg = document.getElementById("error-msg");
+      const lastExecutionContent = document.getElementById(
+        "last-execution-content",
+      );
 
-          // Reset state
-          statusArea.classList.remove("hidden");
-          loadingMsg.classList.remove("hidden");
-          resultContent.classList.add("hidden");
-          errorMsg.classList.add("hidden");
-          btn.disabled = true;
-          btn.innerText = "Processando...";
+      // ================================
+      // Funções de UI
+      // ================================
+      function resetUI() {
+        progressArea.classList.add("hidden");
+        statusArea.classList.add("hidden");
+        loadingMsg.classList.add("hidden");
+        resultContent.classList.add("hidden");
+        errorMsg.classList.add("hidden");
+        progressLogs.innerHTML = "";
+        progressBar.style.width = "0%";
+      }
 
-          // Gather data
-          const formData = new FormData(e.target);
-          const data = Object.fromEntries(formData.entries());
+      function showProgress() {
+        progressArea.classList.remove("hidden");
+        statusArea.classList.remove("hidden");
+        loadingMsg.classList.remove("hidden");
+      }
 
-          try {
-            const response = await fetch("http://localhost:3000/difal-pr", {
-              method: "POST",
-              headers: { "Content-Type": "application/json" },
-              body: JSON.stringify(data),
-            });
+      function updateProgress(step, message) {
+        const percent = (step / 10) * 100;
+        progressBar.style.width = percent + "%";
+        progressStep.textContent = `Passo ${step}/10: ${message}`;
+      }
 
-            const result = await response.json();
+      function addLog(level, message) {
+        const logEntry = document.createElement("div");
+        logEntry.className = `log-entry log-${level}`;
+        const icon = level === "error" ? "❌" : level === "warn" ? "⚠️" : "ℹ️";
+        logEntry.textContent = `${icon} ${message}`;
+        progressLogs.appendChild(logEntry);
+        progressLogs.scrollTop = progressLogs.scrollHeight;
+      }
 
-            if (!response.ok) {
-              throw new Error(result.error || "Erro desconhecido no servidor");
+      function showResult(data) {
+        loadingMsg.classList.add("hidden");
+        resultContent.classList.remove("hidden");
+
+        document.getElementById("res-pix").textContent =
+          data.pixCopiaCola || "Não encontrado";
+        document.getElementById("res-linha").textContent =
+          data.linhaDigitavel || "Não encontrado";
+
+        const linkPdf = document.getElementById("res-pdf");
+        if (data.urlPdf) {
+          linkPdf.href = data.urlPdf;
+          linkPdf.textContent = "Abrir PDF";
+        } else {
+          linkPdf.textContent = "URL não disponível";
+          linkPdf.removeAttribute("href");
+        }
+      }
+
+      function showError(message) {
+        loadingMsg.classList.add("hidden");
+        errorMsg.textContent = "Erro: " + message;
+        errorMsg.classList.remove("hidden");
+      }
+
+      // ================================
+      // Persistência - Última Execução
+      // ================================
+      function saveLastExecution(data) {
+        const execution = {
+          timestamp: new Date().toISOString(),
+          ...data,
+        };
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(execution));
+        renderLastExecution(execution);
+      }
+
+      function loadLastExecution() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (saved) {
+          renderLastExecution(JSON.parse(saved));
+        }
+      }
+
+      function renderLastExecution(execution) {
+        if (!execution) {
+          lastExecutionContent.innerHTML =
+            '<p class="muted">Nenhuma execução registrada.</p>';
+          return;
+        }
+
+        const date = new Date(execution.timestamp);
+        const formattedDate = date.toLocaleString("pt-BR");
+        const status = execution.sucesso ? "✅ Sucesso" : "❌ Falha";
+
+        lastExecutionContent.innerHTML = `
+          <div class="last-exec-info">
+            <div><strong>Data:</strong> ${formattedDate}</div>
+            <div><strong>Status:</strong> ${status}</div>
+            ${
+              execution.dados
+                ? `
+              <div><strong>CAD/ICMS:</strong> ${execution.dados.cadIcms}</div>
+              <div><strong>Período:</strong> ${execution.dados.periodo}</div>
+              <div><strong>Valor:</strong> R$ ${execution.dados.valor}</div>
+            `
+                : ""
             }
+            ${
+              execution.sucesso && execution.pixCopiaCola
+                ? `
+              <div class="last-exec-pix">
+                <strong>PIX:</strong>
+                <code>${execution.pixCopiaCola.substring(0, 50)}...</code>
+              </div>
+            `
+                : ""
+            }
+            ${
+              !execution.sucesso && execution.errors
+                ? `
+              <div class="last-exec-error">
+                <strong>Erro:</strong> ${execution.errors.join(", ")}
+              </div>
+            `
+                : ""
+            }
+          </div>
+        `;
+      }
 
-            // Success
-            document.getElementById("res-pix").textContent =
-              result.pixCopiaCola || "Não encontrado";
-            document.getElementById("res-linha").textContent =
-              result.linhaDigitavel || "Não encontrado";
+      // ================================
+      // Eventos do Worker via IPC
+      // ================================
+      if (window.electronAPI) {
+        window.electronAPI.onWorkerStart((data) => {
+          console.log("[UI] Worker iniciado", data);
+          addLog("info", "Automação iniciada");
+        });
 
-            const linkPdf = document.getElementById("res-pdf");
-            if (result.urlPdf) {
-              linkPdf.href = result.urlPdf;
-              linkPdf.textContent = "Abrir PDF";
+        window.electronAPI.onWorkerProgress((data) => {
+          console.log("[UI] Progresso", data);
+          updateProgress(data.step, data.message);
+        });
+
+        window.electronAPI.onWorkerLog((data) => {
+          console.log("[UI] Log", data);
+          addLog(data.level, data.message);
+        });
+
+        window.electronAPI.onWorkerError((data) => {
+          console.log("[UI] Erro", data);
+          addLog("error", data.message);
+        });
+
+        window.electronAPI.onWorkerResult((data) => {
+          console.log("[UI] Resultado", data);
+          isProcessing = false;
+          btn.disabled = false;
+          btn.innerText = "Iniciar Execução";
+
+          if (data.data.sucesso) {
+            showResult(data.data);
+            addLog("info", "Automação concluída com sucesso!");
+          } else {
+            showError(data.data.errors?.join(", ") || "Erro desconhecido");
+          }
+
+          saveLastExecution(data.data);
+        });
+      }
+
+      // ================================
+      // Submit do Formulário
+      // ================================
+      form.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        if (isProcessing) return;
+        isProcessing = true;
+
+        resetUI();
+        showProgress();
+        btn.disabled = true;
+        btn.innerText = "Processando...";
+
+        const formData = new FormData(e.target);
+        const data = Object.fromEntries(formData.entries());
+
+        try {
+          const response = await fetch("http://localhost:3000/difal-pr", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(data),
+          });
+
+          const result = await response.json();
+
+          if (!response.ok) {
+            throw new Error(
+              result.error || result.errors?.join(", ") || "Erro no servidor",
+            );
+          }
+
+          // O resultado será tratado pelo evento onWorkerResult
+          // Mas também tratamos aqui como fallback
+          if (!window.electronAPI) {
+            if (result.sucesso) {
+              showResult(result);
             } else {
-              linkPdf.textContent = "URL não disponível";
-              linkPdf.removeAttribute("href");
+              showError(result.errors?.join(", ") || "Erro desconhecido");
             }
-
-            loadingMsg.classList.add("hidden");
-            resultContent.classList.remove("hidden");
-          } catch (err) {
-            console.error(err);
-            loadingMsg.classList.add("hidden");
-            errorMsg.textContent = "Erro: " + err.message;
-            errorMsg.classList.remove("hidden");
-          } finally {
+            saveLastExecution(result);
+            isProcessing = false;
             btn.disabled = false;
             btn.innerText = "Iniciar Execução";
           }
-        });
+        } catch (err) {
+          console.error(err);
+          showError(err.message);
+          isProcessing = false;
+          btn.disabled = false;
+          btn.innerText = "Iniciar Execução";
+        }
+      });
 
+      // ================================
+      // Utilitários
+      // ================================
       function copiarTexto(elementId) {
         const text = document.getElementById(elementId).innerText;
-        navigator.clipboard
-          .writeText(text)
-          .then(() => {
-            alert("Copiado para a área de transferência!");
-          })
-          .catch((err) => {
-            console.error("Erro ao copiar", err);
+
+        if (window.electronAPI) {
+          window.electronAPI.copyToClipboard(text).then(() => {
+            window.electronAPI.showNotification(
+              "Sittax Crawler",
+              "Copiado para a área de transferência!",
+            );
           });
+        } else {
+          navigator.clipboard.writeText(text).then(() => {
+            alert("Copiado para a área de transferência!");
+          });
+        }
       }
+
+      // Carrega última execução ao iniciar
+      loadLastExecution();
     </script>
   </body>
 </html>

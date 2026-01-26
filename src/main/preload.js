@@ -28,4 +28,50 @@ contextBridge.exposeInMainWorld("electronAPI", {
    */
   showNotification: (title, body) =>
     ipcRenderer.invoke("notification:show", { title, body }),
+
+  // ================================
+  // Worker Events - Feedback em tempo real
+  // ================================
+
+  /**
+   * Registra callback para quando o worker iniciar
+   */
+  onWorkerStart: (callback) => {
+    ipcRenderer.on("worker:start", (_, data) => callback(data));
+  },
+
+  /**
+   * Registra callback para progresso do worker
+   */
+  onWorkerProgress: (callback) => {
+    ipcRenderer.on("worker:progress", (_, data) => callback(data));
+  },
+
+  /**
+   * Registra callback para logs do worker
+   */
+  onWorkerLog: (callback) => {
+    ipcRenderer.on("worker:log", (_, data) => callback(data));
+  },
+
+  /**
+   * Registra callback para erros do worker
+   */
+  onWorkerError: (callback) => {
+    ipcRenderer.on("worker:error", (_, data) => callback(data));
+  },
+
+  /**
+   * Registra callback para resultado do worker
+   */
+  onWorkerResult: (callback) => {
+    ipcRenderer.on("worker:result", (_, data) => callback(data));
+  },
+
+  /**
+   * Remove todos os listeners de um canal
+   */
+  removeAllListeners: (channel) => {
+    ipcRenderer.removeAllListeners(channel);
+  },
 });

@@ -49,6 +49,10 @@ const config = {
     get rendererIndex() {
       return path.join(__dirname, "..", "renderer", "index.html");
     },
+    /** Caminho do worker de automação */
+    get worker() {
+      return path.join(__dirname, "workers", "worker.js");
+    },
   },
 };
 

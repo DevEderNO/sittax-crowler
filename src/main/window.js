@@ -14,6 +14,9 @@ const config = require("./config");
 /** Referência à janela principal */
 let mainWindow = null;
 
+/** Referência à janela do worker (automação) */
+let workerWindow = null;
+
 /** Flag para permitir fechamento real do app */
 let allowQuit = false;
 
@@ -31,6 +34,14 @@ function getMainWindow() {
  */
 function setMainWindow(win) {
   mainWindow = win;
+}
+
+/**
+ * Retorna a janela do worker
+ * @returns {BrowserWindow|null}
+ */
+function getWorkerWindow() {
+  return workerWindow;
 }
 
 /**
@@ -86,6 +97,62 @@ async function createWindow() {
 }
 
 /**
+ * Cria a janela do worker para automações
+ * Janela separada que executa as automações sem bloquear a UI
+ * @returns {Promise<BrowserWindow>}
+ */
+async function createWorkerWindow() {
+  if (workerWindow && !workerWindow.isDestroyed()) {
+    return workerWindow;
+  }
+
+  workerWindow = new BrowserWindow({
+    width: 1200,
+    height: 800,
+    show: false, // Janela oculta por padrão
+    icon: config.paths.icon,
+    title: "Sittax Worker",
+    webPreferences: {
+      nodeIntegration: false,
+      contextIsolation: true,
+      sandbox: false, // Necessário para automação
+    },
+  });
+
+  // Carrega uma página em branco inicialmente
+  await workerWindow.loadURL("about:blank");
+
+  workerWindow.on("closed", () => {
+    workerWindow = null;
+  });
+
+  console.log("[Window] ✅ Worker window criada");
+  return workerWindow;
+}
+
+/**
+ * Fecha a janela do worker
+ */
+function closeWorkerWindow() {
+  if (workerWindow && !workerWindow.isDestroyed()) {
+    workerWindow.close();
+    workerWindow = null;
+    console.log("[Window] Worker window fechada");
+  }
+}
+
+/**
+ * Envia evento para o renderer da mainWindow
+ * @param {string} channel - Canal IPC
+ * @param {any} data - Dados a enviar
+ */
+function sendToRenderer(channel, data) {
+  if (mainWindow && !mainWindow.isDestroyed()) {
+    mainWindow.webContents.send(channel, data);
+  }
+}
+
+/**
  * Registra handlers IPC para comunicação segura com o renderer
  */
 function registerIpcHandlers() {
@@ -103,7 +170,11 @@ function registerIpcHandlers() {
 module.exports = {
   getMainWindow,
   setMainWindow,
+  getWorkerWindow,
   setAllowQuit,
   createWindow,
+  createWorkerWindow,
+  closeWorkerWindow,
+  sendToRenderer,
   registerIpcHandlers,
 };

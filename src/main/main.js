@@ -5,7 +5,11 @@
 
 const { app, BrowserWindow } = require("electron");
 const config = require("./config");
-const { createWindow, registerIpcHandlers } = require("./window");
+const {
+  createWindow,
+  createWorkerWindow,
+  registerIpcHandlers,
+} = require("./window");
 const { createTray } = require("./tray");
 const {
   handleDeepLink,
@@ -15,6 +19,7 @@ const {
 } = require("./deeplink");
 const { connectToBrowser } = require("./services/browser");
 const { startServer } = require("./server");
+const { spawnWorker, stopWorker } = require("./services/worker-manager");
 
 // Configuração de debug remoto para conexão do Playwright
 app.commandLine.appendSwitch(
@@ -41,7 +46,9 @@ if (!gotTheLock) {
 async function initialize() {
   try {
     await createWindow();
+    await createWorkerWindow(); // Janela separada para automações
     await connectToBrowser(config.cdpUrl);
+    spawnWorker(); // Inicia worker de automação
     await startServer(config.serverPort);
   } catch (error) {
     console.error("Erro na inicialização:", error);
@@ -87,4 +94,13 @@ app.on("window-all-closed", () => {
   if (process.platform !== "darwin") {
     app.quit();
   }
+});
+
+/**
+ * ================================
+ * BEFORE QUIT
+ * ================================
+ */
+app.on("before-quit", () => {
+  stopWorker();
 });
