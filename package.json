@@ -1,5 +1,5 @@
 {
-  "name": "sittax-crowler",
+  "name": "sittax-automacoes",
   "version": "1.0.0",
   "description": "Automação Electron com Playwright para SEFA PR",
   "main": "src/main/main.js",
@@ -20,8 +20,8 @@
     "electron-builder": "^25.1.8"
   },
   "build": {
-    "appId": "com.sittax.crowler",
-    "productName": "Sittax Crowler",
+    "appId": "com.sittax.automacoes",
+    "productName": "Sittax Automações",
     "directories": {
       "output": "dist",
       "buildResources": "assets"

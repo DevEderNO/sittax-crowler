@@ -1,5 +1,5 @@
 /**
- * @fileoverview Entry point do Sittax Crowler
+ * @fileoverview Entry point do Sittax Automações
  * Orquestra inicialização do app Electron, servidor e conexão do browser
  */
 

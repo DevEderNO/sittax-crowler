@@ -1,5 +1,5 @@
 /**
- * @fileoverview Configurações centralizadas do Sittax Crowler
+ * @fileoverview Configurações centralizadas do Sittax Automações
  */
 
 const path = require("path");
@@ -10,10 +10,10 @@ const { app } = require("electron");
  */
 const config = {
   /** Nome da aplicação */
-  appName: "Sittax Crowler",
+  appName: "Sittax Automações",
 
   /** Protocolo para deep links */
-  protocol: "sittaxcrowler",
+  protocol: "sittaxautomacoes",
 
   /** Porta do servidor Express */
   serverPort: 3000,

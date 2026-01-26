@@ -90,7 +90,7 @@ function spawnWorker() {
   console.log(`[WorkerManager] Iniciando worker: ${workerPath}`);
 
   worker = utilityProcess.fork(workerPath, [], {
-    serviceName: "Sittax Crowler Worker",
+    serviceName: "Sittax Automações Worker",
     stdio: "pipe",
   });
 

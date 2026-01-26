@@ -8,7 +8,7 @@ const { getMainWindow } = require("./window");
 
 /**
  * Processa uma URL de deep link
- * @param {string} url - URL do deep link (ex: sittaxcrowler://...)
+ * @param {string} url - URL do deep link (ex: sittaxautomacoes://...)
  */
 function handleDeepLink(url) {
   console.log("🔗 Deep link recebido:", url);
