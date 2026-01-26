@@ -2,12 +2,33 @@
  * @fileoverview Gerenciamento do System Tray
  */
 
-const { Tray, Menu, nativeImage } = require("electron");
+const { Tray, Menu, nativeImage, app, Notification } = require("electron");
 const config = require("./config");
-const { getMainWindow, createWindow } = require("./window");
+const { getMainWindow, createWindow, setAllowQuit } = require("./window");
 
 /** Referência ao tray */
 let tray = null;
+
+/**
+ * Mostra a janela principal
+ */
+function showWindow() {
+  const mainWindow = getMainWindow();
+  if (mainWindow) {
+    mainWindow.show();
+    mainWindow.focus();
+  } else {
+    createWindow();
+  }
+}
+
+/**
+ * Fecha a aplicação de verdade
+ */
+function quitApp() {
+  setAllowQuit(true);
+  app.quit();
+}
 
 /**
  * Cria o system tray com menu de contexto
@@ -20,43 +41,22 @@ function createTray() {
   const contextMenu = Menu.buildFromTemplate([
     {
       label: "Abrir",
-      click: () => {
-        const mainWindow = getMainWindow();
-        if (mainWindow) {
-          mainWindow.show();
-          mainWindow.focus();
-        } else {
-          createWindow();
-        }
-      },
+      click: showWindow,
     },
     { type: "separator" },
     {
       label: "Sair",
-      click: () => {
-        const { app } = require("electron");
-        app.quit();
-      },
+      click: quitApp,
     },
   ]);
 
   tray.setContextMenu(contextMenu);
 
-  tray.on("click", () => {
-    const mainWindow = getMainWindow();
-    if (mainWindow) {
-      if (mainWindow.isVisible()) {
-        if (mainWindow.isFocused()) {
-          mainWindow.hide();
-        } else {
-          mainWindow.focus();
-        }
-      } else {
-        mainWindow.show();
-        mainWindow.focus();
-      }
-    }
-  });
+  // Clique simples no ícone abre a janela
+  tray.on("click", showWindow);
+
+  // Duplo clique também abre
+  tray.on("double-click", showWindow);
 }
 
 /**

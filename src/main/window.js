@@ -2,11 +2,20 @@
  * @fileoverview Gerenciamento de janelas do Electron
  */
 
-const { BrowserWindow, ipcMain, clipboard, Notification } = require("electron");
+const {
+  BrowserWindow,
+  ipcMain,
+  clipboard,
+  Notification,
+  app,
+} = require("electron");
 const config = require("./config");
 
 /** Referência à janela principal */
 let mainWindow = null;
+
+/** Flag para permitir fechamento real do app */
+let allowQuit = false;
 
 /**
  * Retorna a janela principal
@@ -22,6 +31,14 @@ function getMainWindow() {
  */
 function setMainWindow(win) {
   mainWindow = win;
+}
+
+/**
+ * Permite o fechamento real da aplicação
+ * Chamado pelo tray ao clicar em "Sair"
+ */
+function setAllowQuit(value) {
+  allowQuit = value;
 }
 
 /**
@@ -43,6 +60,23 @@ async function createWindow() {
   });
 
   mainWindow.loadFile(config.paths.rendererIndex);
+
+  // Intercepta o evento de fechar - minimiza para tray ao invés de fechar
+  mainWindow.on("close", (event) => {
+    if (!allowQuit) {
+      event.preventDefault();
+      mainWindow.hide();
+
+      // Notifica o usuário na primeira vez (opcional, pode remover)
+      if (!mainWindow._notifiedMinimize) {
+        new Notification({
+          title: config.appName,
+          body: "A aplicação continua rodando na bandeja do sistema.",
+        }).show();
+        mainWindow._notifiedMinimize = true;
+      }
+    }
+  });
 
   mainWindow.on("closed", () => {
     mainWindow = null;
@@ -69,6 +103,7 @@ function registerIpcHandlers() {
 module.exports = {
   getMainWindow,
   setMainWindow,
+  setAllowQuit,
   createWindow,
   registerIpcHandlers,
 };
