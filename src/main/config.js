@@ -37,9 +37,16 @@ const config = {
     /** Caminho do ícone da aplicação */
     get icon() {
       if (process.platform === "win32") {
+        if (app.isPackaged) {
+          return path.join(app.getAppPath(), "assets", "sittax.ico");
+        }
         return path.join(__dirname, "..", "..", "assets", "sittax.ico");
+      } else {
+        if (app.isPackaged) {
+          return path.join(app.getAppPath(), "assets", "sittax.png");
+        }
+        return path.join(__dirname, "..", "..", "assets", "sittax.png");
       }
-      return path.join(__dirname, "..", "..", "assets", "sittax.png");
     },
     /** Caminho do preload */
     get preload() {
