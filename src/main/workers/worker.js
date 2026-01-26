@@ -8,6 +8,9 @@ const { chromium } = require("playwright-core");
 /** Constantes de configuração */
 const CDP_URL = "http://localhost:9222";
 
+/** Referência à página do worker (mantida após identificação) */
+let workerPageRef = null;
+
 /** Instância do browser conectada via CDP */
 let browser = null;
 
@@ -102,18 +105,38 @@ async function connectToBrowser() {
 }
 
 /**
- * Obtém a página do worker (segunda página no contexto)
- * A mainWindow é pages()[0], worker é pages()[1]
+ * Obtém a página do worker (janela separada para automações)
+ * Usa cache para manter referência após navegação
+ * Identifica por exclusão: qualquer página que NÃO seja a mainWindow (file:// + index.html)
  * @returns {import('playwright-core').Page|null}
  */
 function getWorkerPage() {
+  // Retorna cache se ainda válido
+  if (workerPageRef && !workerPageRef.isClosed()) {
+    return workerPageRef;
+  }
+
   if (!browser) return null;
   const context = browser.contexts()[0];
   if (!context) return null;
 
-  // A janela worker é a segunda página (index 1)
   const pages = context.pages();
-  return pages.length > 1 ? pages[1] : null;
+
+  // MainWindow é identificada por file:// + index.html
+  // WorkerWindow é qualquer outra página
+  const workerPage = pages.find((page) => {
+    const url = page.url();
+    const isMainWindow =
+      url.startsWith("file://") && url.includes("index.html");
+    return !isMainWindow;
+  });
+
+  if (workerPage) {
+    workerPageRef = workerPage;
+    sendLog("info", `Worker page identificada: ${workerPage.url()}`);
+  }
+
+  return workerPage || null;
 }
 
 /**
@@ -153,7 +176,7 @@ async function selecionarNoMultiselect(page, inputId, textoOpcao) {
   sendLog("info", `Selecionando "${textoOpcao}" no campo #${inputId}`);
 
   const container = page.locator(`.multiselect:has(input#${inputId})`);
-  await container.waitFor({ state: "visible", timeout: 10000 });
+  await container.waitFor({ state: "visible", timeout: 5000 });
   await container.locator(".multiselect__tags").click();
 
   const lista = container.locator(".multiselect__content-wrapper");
@@ -168,6 +191,25 @@ async function selecionarNoMultiselect(page, inputId, textoOpcao) {
       `Erro ao selecionar "${textoOpcao}" no campo #${inputId}: ${error.message}`,
     );
   }
+}
+
+/**
+ *
+ * @param {string} linhaDigitavel
+ * @returns {string}
+ *
+ * Exemplo: 858800000008577202322025601301216106910000108701
+ * Retorna: https://www.grpremissao.fazenda.pr.gov.br/grpremissao/emitindo/pdf/85880000000577202322026013012161091000010870
+ */
+function getPdfUrl(linhaDigitavel) {
+  const codigoPdf = linhaDigitavel
+    .match(/.{1,12}/g)
+    .map((part) => part.trim().slice(0, -1))
+    .join("");
+  let url =
+    "https://www.grpremissao.fazenda.pr.gov.br/grpremissao/emitindo/pdf/" +
+    codigoPdf;
+  return url;
 }
 
 /**
@@ -201,10 +243,20 @@ async function runDifalPr(payload) {
       sendLog("warn", "Timeout networkidle, prosseguindo...");
     }
 
+    // Fecha aviso cookies inicial se existir
+    const botaoCookies = workerPage.getByText("Aceitar tudo");
+    try {
+      await botaoCookies.waitFor({ state: "visible", timeout: 2000 });
+      await botaoCookies.click();
+      sendLog("info", "Aviso cookies fechado");
+    } catch {
+      sendLog("info", "Sem aviso cookies bloqueante");
+    }
+
     // Fecha popup inicial se existir
     const botaoPopup = workerPage.getByText("Entendi. Fechar este aviso.");
     try {
-      await botaoPopup.waitFor({ state: "visible", timeout: 5000 });
+      await botaoPopup.waitFor({ state: "visible", timeout: 2000 });
       await botaoPopup.click();
       sendLog("info", "Popup fechado");
     } catch {
@@ -258,40 +310,32 @@ async function runDifalPr(payload) {
     await workerPage
       .getByRole("button", { name: "Emitir Guia", exact: false })
       .click();
+    sendLog("info", `Emitindo guia`);
 
     const frameSefa = workerPage.frameLocator(
       'iframe[src*="emissao-grpr/html/"]',
     );
 
     sendProgress(7, "Copiando PIX");
-    await frameSefa.locator("#copiarPix").click();
-
-    const pixCopiaCola = await workerPage.evaluate(() => {
-      return navigator.clipboard.readText();
-    });
-
-    await workerPage.waitForTimeout(500);
+    const pixCopiaCola = (
+      await frameSefa.locator("#qrcodepix").inputValue()
+    ).trim();
+    sendLog("info", `PIX: ${pixCopiaCola}`);
 
     sendProgress(8, "Copiando Linha Digitável");
-    await frameSefa.locator("#copiarLD").click();
-
-    const linhaDigitavel = await workerPage.evaluate(() => {
-      return navigator.clipboard.readText();
-    });
-
-    await workerPage.waitForTimeout(500);
+    const linhaDigitavel = (
+      await frameSefa.locator("#linhadigitavel").first().inputValue()
+    ).trim();
+    sendLog("info", `Linha Digitável: ${linhaDigitavel}`);
 
     sendProgress(9, "Gerando PDF");
-    await frameSefa
-      .getByRole("button", { name: "Salvar PDF", exact: false })
-      .click();
 
-    await waitForPage(context, "/pdf");
+    const urlPdf = getPdfUrl(linhaDigitavel);
 
-    const pdfPage = context.pages().find((p) => p.url().includes("/pdf"));
-    const urlPdf = pdfPage ? pdfPage.url() : null;
+    sendLog("info", `PDF: ${urlPdf}`);
 
     sendProgress(10, "Concluído com sucesso!");
+    sendLog("info", `Concluído com sucesso!`);
 
     sendResult({
       sucesso: true,
